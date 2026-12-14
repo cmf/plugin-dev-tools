@@ -32,6 +32,18 @@
                       :deleted @deleted-paths}))
     @result))
 
+(deftest test-kotlinc-lib-paths-puts-serialization-core-first
+  (is (= ["/sdk/lib/intellij.libraries.kotlinx.serialization.core.jar"
+          "/m2/kotlinx-serialization-core-jvm-1.9.0.jar"
+          "/sdk/lib/intellij.libraries.ktor.utils.jar"
+          "/sdk/lib/intellij.libraries.kotlinx.serialization.json.jar"
+          "/m2/clojure-1.12.0.jar"]
+         (#'build/kotlinc-lib-paths ["/sdk/lib/intellij.libraries.ktor.utils.jar"
+                                     "/sdk/lib/intellij.libraries.kotlinx.serialization.core.jar"
+                                     "/sdk/lib/intellij.libraries.kotlinx.serialization.json.jar"
+                                     "/m2/clojure-1.12.0.jar"
+                                     "/m2/kotlinx-serialization-core-jvm-1.9.0.jar"]))))
+
 (deftest test-kotlinc-jvm-default-opt-uses-legacy-flag-before-kotlin-2-2
   (is (= "-Xjvm-default=all"
          (#'build/kotlinc-jvm-default-opt "2.1.21")))

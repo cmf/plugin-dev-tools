@@ -283,6 +283,18 @@
     (catch ClassNotFoundException e
       (throw (ex-info "Kotlin compiler not on classpath" {} e)))))
 
+(defn- kotlinc-lib-paths
+  "Library paths for kotlinc, with kotlinx-serialization-core jars first.
+  The serialization compiler plugin reads the runtime version from the first jar
+  that contains KSerializer. Some IntelliJ SDK jars bundle a copy without a
+  manifest (e.g. intellij.libraries.ktor.utils.jar in 2026.2), and the hash order
+  of the basis libs can put them first."
+  [paths]
+  (let [serialization-core? #(re-find #"kotlinx[.-]serialization[.-]core" (str (fs/file-name %)))]
+    (-> []
+        (into (filter serialization-core?) paths)
+        (into (remove serialization-core?) paths))))
+
 (defn kotlinc
   "Compile Kotlin sources using the in-process K2 compiler.
   Options: :basis, :kotlinc-opts, :class-dir, :src-dirs, :extra-paths, :headless? (default true)."
@@ -292,8 +304,7 @@
     (when (seq src-dirs)
       (let [class-dir (file/ensure-dir (api/resolve-path class-dir))
             class-dir-path (.getPath class-dir)
-            classpath (str/join File/pathSeparator (-> []
-                                                       (into (mapcat :paths) (vals libs))
+            classpath (str/join File/pathSeparator (-> (kotlinc-lib-paths (into [] (mapcat :paths) (vals libs)))
                                                        (conj class-dir-path)
                                                        (into extra-paths)))
             options (concat src-dirs ["-classpath" classpath "-d" class-dir-path] kotlinc-opts)
